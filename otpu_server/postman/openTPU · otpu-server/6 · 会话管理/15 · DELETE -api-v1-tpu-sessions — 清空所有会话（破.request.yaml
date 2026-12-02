@@ -1,0 +1,20 @@
+$kind: http-request
+name: 15 · DELETE /api/v1/tpu/sessions — 清空所有会话（破坏性）
+description: |-
+  `DELETE` 不带 id 就是清空：所有会话的 pin 一起放掉，`pinned` 归零，队列里正在等的请求不受影响
+  （它们的会话是请求自己的）。
+
+  **压测/演示前用这条把状态归零**，但别在别人正用着的时候点 —— 对方下一轮会多付一次历史 prefill。
+
+  期望：`200 {"cleared": true}`。
+url: "{{baseUrl}}/api/v1/tpu/sessions"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200 且 cleared=true", () => {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().cleared).to.be.true;
+      });
+    language: text/javascript
+order: 2000

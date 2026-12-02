@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="620" viewBox="0 0 1040 620">
+  <defs>
+    <marker id="s" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#5a6675"/>
+    </marker>
+    <marker id="sb" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#1a5fb4"/>
+    </marker>
+    <marker id="so" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#c4562f"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="620" fill="#ffffff"/>
+
+  <text x="30" y="42" font-family="Microsoft YaHei" font-size="21" font-weight="700" fill="#1d2530">图 2　一个 slice 里有什么：1 个指挥家、5 个执行器、1 块要抢的 TMEM</text>
+  <text x="30" y="66" font-family="Microsoft YaHei" font-size="13" fill="#7b8794">每拍最多 5 条指令并发；TMEM 是唯一的公共工作台，仲裁「要么全给、要么全不给」</text>
+
+  <!-- SEQ -->
+  <rect x="38" y="84" width="176" height="96" rx="8" fill="#e8f0fb" stroke="#1a5fb4" stroke-width="2"/>
+  <text x="126" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="14" font-weight="700" fill="#1a5fb4">SEQ 指挥家</text>
+  <text x="126" y="133" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">IMEM 4096 × 256 bit</text>
+  <text x="126" y="153" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">发射窗口 16 · 记分牌</text>
+  <text x="126" y="172" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">每拍取指 / 译码 / 发射</text>
+
+  <!-- dispatch -->
+  <line x1="214" y1="120" x2="246" y2="120" stroke="#1a5fb4" stroke-width="1.8" marker-end="url(#sb)"/>
+  <text x="230" y="108" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#7b8794">ustart</text>
+
+  <!-- 5 units -->
+  <rect x="252" y="84" width="132" height="72" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.5"/>
+  <text x="318" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">DMA</text>
+  <text x="318" y="130" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">LD / ST / DSTEP</text>
+  <text x="318" y="147" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#9aa4b0">权重与数据搬运</text>
+
+  <rect x="396" y="84" width="132" height="72" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.5"/>
+  <text x="462" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">MXU</text>
+  <text x="462" y="130" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">4 列 × 128 DSP</text>
+  <text x="462" y="147" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#9aa4b0">512 MAC / 拍</text>
+
+  <rect x="540" y="84" width="132" height="72" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.5"/>
+  <text x="606" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">量化器</text>
+  <text x="606" y="130" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">QACT / QST</text>
+  <text x="606" y="147" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#9aa4b0">fp32 ↔ int8</text>
+
+  <rect x="684" y="84" width="132" height="72" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.5"/>
+  <text x="750" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">VPU</text>
+  <text x="750" y="130" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">8 lane · 21 种操作</text>
+  <text x="750" y="147" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#9aa4b0">exp / rsqrt / rdot</text>
+
+  <rect x="828" y="84" width="132" height="72" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.5"/>
+  <text x="894" y="110" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">片间接口</text>
+  <text x="894" y="130" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">BAR / GATHER</text>
+  <text x="894" y="147" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#9aa4b0">多 slice 预留</text>
+
+  <!-- ACT RAM -->
+  <rect x="396" y="196" width="276" height="52" rx="7" fill="#f4f0fb" stroke="#6b4ba8" stroke-width="2"/>
+  <text x="534" y="217" text-anchor="middle" font-family="Microsoft YaHei" font-size="12.5" font-weight="700" fill="#6b4ba8">ACT RAM　激活驻留（int8 / int4）</text>
+  <text x="534" y="237" text-anchor="middle" font-family="Microsoft YaHei" font-size="10" fill="#7b8794">量化器写 · MXU 读 · 每 (行,块) 一个 fp32 scale</text>
+  <line x1="592" y1="156" x2="592" y2="194" stroke="#6b4ba8" stroke-width="1.6" marker-end="url(#s)"/>
+  <line x1="612" y1="194" x2="612" y2="156" stroke="#6b4ba8" stroke-width="1.6" marker-end="url(#s)"/>
+  <line x1="440" y1="196" x2="440" y2="158" stroke="#6b4ba8" stroke-width="1.6" marker-end="url(#s)"/>
+
+  <!-- TMEM -->
+  <rect x="38" y="286" width="922" height="94" rx="9" fill="#fbeee8" stroke="#c4562f" stroke-width="2.5"/>
+  <text x="56" y="312" font-family="Microsoft YaHei" font-size="14" font-weight="700" fill="#c4562f">TMEM　256 KiB　统一工作台</text>
+  <text x="56" y="336" font-family="Microsoft YaHei" font-size="11.5" fill="#3d4b5c">8 个读端口（每个配独立副本，读永不冲突）· 4 个写端口　｜　存的是中间结果，不是权重</text>
+  <text x="56" y="360" font-family="Microsoft YaHei" font-size="11.5" font-weight="700" fill="#c4562f">每拍仲裁，优先级固定：DMA &gt; 片间 &gt; VPU &gt; MXU drain &gt; 量化器　——　没抢到的单元停顿一拍</text>
+
+  <!-- unit -> TMEM -->
+  <line x1="318" y1="156" x2="318" y2="284" stroke="#c4562f" stroke-width="1.4" marker-end="url(#so)"/>
+  <line x1="462" y1="156" x2="462" y2="194" stroke="#c4562f" stroke-width="1.4"/>
+  <path d="M462 248 L462 262 L330 262 L330 284" fill="none" stroke="#c4562f" stroke-width="1.4" marker-end="url(#so)"/>
+  <line x1="606" y1="248" x2="606" y2="284" stroke="#c4562f" stroke-width="1.4" marker-end="url(#so)"/>
+  <line x1="750" y1="156" x2="750" y2="284" stroke="#c4562f" stroke-width="1.4" marker-end="url(#so)"/>
+  <line x1="894" y1="156" x2="894" y2="284" stroke="#c4562f" stroke-width="1.4" marker-end="url(#so)"/>
+
+  <!-- DRAM ports -->
+  <text x="38" y="416" font-family="Microsoft YaHei" font-size="12.5" font-weight="700" fill="#1d2530">到 DDR3 的三条独立端口　——　让「搬数据」不阻塞「算数据」</text>
+
+  <rect x="38" y="428" width="294" height="66" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.6"/>
+  <text x="54" y="450" font-family="Microsoft YaHei" font-size="12" font-weight="700" fill="#2d7d5b">端口 B　权重 / 数据块流</text>
+  <text x="54" y="470" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">128 字节整块，chunk 对齐</text>
+  <text x="54" y="487" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">DMA 优先，其次 MXU 权重流</text>
+
+  <rect x="344" y="428" width="294" height="66" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.6"/>
+  <text x="360" y="450" font-family="Microsoft YaHei" font-size="12" font-weight="700" fill="#2d7d5b">端口 A　scale 流</text>
+  <text x="360" y="470" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">单字读 + 字节使能写</text>
+  <text x="360" y="487" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">MXU 的 scale、量化器的读</text>
+
+  <rect x="650" y="428" width="310" height="66" rx="7" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="1.6"/>
+  <text x="666" y="450" font-family="Microsoft YaHei" font-size="12" font-weight="700" fill="#2d7d5b">端口 SW　标量写</text>
+  <text x="666" y="470" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">QST 写 KV cache，独立于 A</text>
+  <text x="666" y="487" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">刻意独立：绝不卡住 MXU 的 scale 读</text>
+
+  <line x1="185" y1="380" x2="185" y2="426" stroke="#2d7d5b" stroke-width="1.6" marker-end="url(#s)"/>
+  <line x1="500" y1="380" x2="500" y2="426" stroke="#2d7d5b" stroke-width="1.6" marker-end="url(#s)"/>
+  <line x1="805" y1="380" x2="805" y2="426" stroke="#2d7d5b" stroke-width="1.6" marker-end="url(#s)"/>
+
+  <text x="38" y="536" font-family="Microsoft YaHei" font-size="11.5" fill="#7b8794">三个设计决定：① TMEM 读靠「复制」而不是排队——8 个读端口各一份副本，物理上复用成 6 份；② VPU 的写排在 MXU drain 之前，</text>
+  <text x="38" y="558" font-family="Microsoft YaHei" font-size="11.5" fill="#7b8794">否则一次写要拖住整拍；③ 复位是一棵树，每个单元自己寄存一份再分三级放行（约 1.5 万个触发器，单份网会拉出 8.4 ns 走线）。</text>
+  <text x="38" y="586" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">源码：rtl/top/otpu_slice.sv（:112 端口、:122 仲裁、:284 复位树、:311 五单元）· rtl/top/otpu_pkg.sv:64（NUNITS=5）· rtl/mem/otpu_actram.sv · rtl/mem/otpu_native_dram.sv:27-41</text>
+</svg>

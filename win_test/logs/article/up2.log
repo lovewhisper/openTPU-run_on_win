@@ -1,0 +1,16 @@
+start: 2
+inject shot1_devices.png {"ok":true,"NAME":"shot1_devices.png","holes":11}
+   -> s6qQvZHuvrqsgfHTM/0?wx_fmt=png&from=appmsg n= 3
+inject shot2_smi.png {"ok":true,"NAME":"shot2_smi.png","holes":12}
+   -> Yib2j5T8SsDkL0IBM/0?wx_fmt=png&from=appmsg n= 4
+inject shot3_memcal.png {"ok":true,"NAME":"shot3_memcal.png","holes":13}
+   -> F32kx4Ur08zNbY17Q/0?wx_fmt=png&from=appmsg n= 5
+inject shot4_selftest.png {"ok":true,"NAME":"shot4_selftest.png","holes":14}
+   -> WESWNe06nZfMv26K0/0?wx_fmt=png&from=appmsg n= 6
+inject shot5_server.png {"ok":true,"NAME":"shot5_server.png","holes":15}
+   -> I71gadfTEnTtsYGTc/0?wx_fmt=png&from=appmsg n= 7
+inject shot6_api.png {"ok":true,"NAME":"shot6_api.png","holes":16}
+   -> GKiao2kkn8uMLWVzg/0?wx_fmt=png&from=appmsg n= 8
+inject shot7_status.png {"ok":true,"NAME":"shot7_status.png","holes":17}
+   -> DQGzZ0XoMD3CqaRKA/0?wx_fmt=png&from=appmsg n= 9
+DONE

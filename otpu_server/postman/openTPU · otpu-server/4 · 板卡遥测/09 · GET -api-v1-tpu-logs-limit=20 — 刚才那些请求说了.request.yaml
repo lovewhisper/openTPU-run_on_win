@@ -1,0 +1,49 @@
+$kind: http-request
+name: 09 · GET /api/v1/tpu/logs?limit=20 — 刚才那些请求说了什么
+description: |-
+  journal 的内存尾巴（最近 `--log-keep` 200 轮），每轮一条：客户端发来的 `input`、
+  卡真实返回的 `output`、`status`（ok / cancelled / empty / error）、`tokens`、
+  `timing`（prefill / ttft / decode / tok_per_s）、`kv_rebuilt`、`session`、`client`。
+
+  这是这套服务里最有用的调试面：access log 只记得"发生过一个请求"，这条记得"说了什么、
+  回了什么"。**报错答案时先看这里**，再去翻 `win_test\logs\otpu-server.jsonl` 全文。
+
+  `limit` 被夹在 1..500（`api.py: _limit`），问 10^9 会拿到 500 而不是把内存撑爆。
+
+  先把 02/03/05 跑过再点这条，否则 data 是空的（新起的服务本来就没有记录）。
+url: "{{baseUrl}}/api/v1/tpu/logs?limit=20"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const recs = j.data || [];
+      pm.test("200 且 data 是数组", () => {
+          pm.response.to.have.status(200);
+          pm.expect(recs).to.be.an("array");
+      });
+      pm.test("有记录（先跑 02/03/05）", () => pm.expect(recs.length).to.be.above(0));
+
+      const ran = recs.filter(r => r.tokens && r.tokens.total > 0);
+      if (ran.length) {
+          const r = ran[ran.length - 1];
+          pm.test("记录含 input / output / tokens / timing", () => {
+              pm.expect(Array.isArray(r.input)).to.be.true;
+              pm.expect(r).to.have.property("output");
+              pm.expect(r).to.have.property("timing");
+          });
+          pm.test("记录里有客户端原文", () =>
+              pm.expect(r.input.map(m => m.content).join("").length).to.be.above(0));
+          pm.test("output 是卡真实返回的文本", () => pm.expect(r.output.length).to.be.above(0));
+          console.log("最近一轮", r.id, "| status", r.status, "| tokens",
+                      JSON.stringify(r.tokens), "| timing", JSON.stringify(r.timing));
+          console.log("in:", JSON.stringify(r.input[r.input.length - 1].content));
+          console.log("out:", JSON.stringify(r.output));
+      } else {
+          console.log("还没有跑过卡的轮次（只有被拒的请求也在记录里，status=error）");
+      }
+      const refused = recs.filter(r => r.status === "error");
+      console.log(refused.length, "条被拒的记录；最近一条原因：",
+                  refused.length ? refused[refused.length - 1].error : "无");
+    language: text/javascript
+order: 2000

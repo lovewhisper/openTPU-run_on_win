@@ -1,0 +1,43 @@
+$kind: http-request
+name: 02 · POST /v1/chat/completions — 一次普通对话
+description: |-
+  最短的一次真推理：一条 user 消息进，一条 assistant 回复出。
+
+  - `model` 可以是 `{{model}}`，也可以**整个省略**（服务端回落到 `--model`）；写一个不是本机
+    在服务的名字会 404，这是 02b 负路径要验的。
+  - `temperature: 0` 让结果可复现，方便对比卡上的数字。
+  - `max_tokens` 会被 `--max-new`(512) 夹住，写大了不会报错，只会被截。
+
+  期望：`choices[0].message.content` 非空，`usage.completion_tokens > 0`，
+  `finish_reason` 为 `stop`(出了 eos) 或 `length`(撞到 max_tokens)。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": [
+        { "role": "user", "content": "The capital of France is" }
+      ],
+      "max_tokens": 12,
+      "temperature": 0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("回复非空", () => pm.expect(j.choices[0].message.content.trim().length).to.be.above(0));
+      pm.test("role = assistant", () => pm.expect(j.choices[0].message.role).to.eql("assistant"));
+      pm.test("usage 报了 completion_tokens", () => pm.expect(j.usage.completion_tokens).to.be.above(0));
+      pm.test("finish_reason 是 stop 或 length", () =>
+          pm.expect(["stop", "length"]).to.include(j.choices[0].finish_reason));
+      pm.test("id 形如 chatcmpl-…（journal 里能对上）", () => pm.expect(j.id).to.match(/^chatcmpl-/));
+      pm.collectionVariables.set("lastId", j.id);
+      console.log("reply =", JSON.stringify(j.choices[0].message.content));
+      console.log("tokens =", JSON.stringify(j.usage), "finish =", j.choices[0].finish_reason);
+    language: text/javascript
+order: 1000

@@ -1,0 +1,7 @@
+loading feng-30m-tpu onto openTPU (isa) ...
+D:\openTPU\opentpu\llm\qwen3.py:335: RuntimeWarning: invalid value encountered in divide
+  r = r / np.sqrt(np.mean(r * r, -1, keepdims=True))
+weights: int8, head int8
+水的沸点是 100 摄氏度。
+
+[TTFT 11.55s; prefill 11 tokens, 0.95 tok/s; decode 11 tokens, 0.47 tok/s; context 22/2048]

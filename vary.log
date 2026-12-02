@@ -1,0 +1,4 @@
+board S=1 MCOLS=8      -> '水的沸点是 100 '
+board S=1 ACTB=64      -> '水的沸点是 100 '
+board S=1 全默认          -> '水的沸点是 100 '
+design S=1 MCOLS=4     -> '水的沸点是 100 '

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>一片 Kintex-7 上跑 Qwen3：openTPU 硬件架构、上板实测与本地智能体服务</title>
+<style>
+  body { margin:0; background:#eef0f3; }
+  .page { max-width: 700px; margin: 0 auto; background:#fff; padding: 32px 24px 60px; }
+  .page p, .page li { font-size:15px; line-height:1.9; color:#2b3542; }
+  .page h2 { font-size:20px; }
+  .page h3 { font-size:17px; }
+  .page img { max-width:100%; }
+</style>
+</head>
+<body>
+<div class="page">
+<!-- WXBODY-START -->
+<section style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9;color:#2b3542;letter-spacing:0.2px;">
+
+  <p style="margin:0 0 22px;font-size:15px;color:#8a94a0;letter-spacing:1px;">openTPU 拆解 · 第一篇</p>
+
+  <h1 style="margin:0 0 18px;font-size:26px;line-height:1.45;font-weight:800;color:#141c26;">一片 Kintex-7 上跑 Qwen3：<br>openTPU 的硬件架构、上板实测，和给本地智能体用的 server</h1>
+
+  <p style="margin:0 0 26px;font-size:14px;color:#8a94a0;">全部数据来自一台插着加速卡的 Windows 主机，模型为 Qwen3-0.6B（int8），2026 年 11 月实测。</p>
+
+  <p style="margin:0 0 18px;">一块 2014 年的 Xilinx Kintex-7 FPGA，4 GiB DDR3，插在 PCIe Gen2 x8 上，能跑 Qwen3-0.6B —— 每秒 20 多个 token，解压权重时 DRAM 读出 16.1 GB/s，是 DDR3-1066 峰值的 94%。</p>
+
+  <p style="margin:0 0 18px;">这个项目叫 openTPU，仓库里同时装着 SystemVerilog 的硬件、指令集、bit-exact 模拟器、内核语言和编译器，以及驱动真卡的 host 软件。本文只回答三个问题：<strong style="color:#141c26;">它由哪些硬件组成；怎么确认这块卡是好的；怎么把它变成一个本地智能体能调的服务。</strong></p>
+
+  <div style="margin:0 0 30px;padding:16px 18px;background:#f6f8fa;border-left:3px solid #1a5fb4;border-radius:0 6px 6px 0;">
+    <p style="margin:0;font-size:14.5px;line-height:1.85;color:#3d4b5c;">本篇所有截图都是本机实机输出，未做任何修饰：<code style="font-family:Consolas,monospace;font-size:13.5px;background:#eaeef2;padding:1px 4px;border-radius:3px;">devices</code> / <code style="font-family:Consolas,monospace;font-size:13.5px;background:#eaeef2;padding:1px 4px;border-radius:3px;">smi</code> / <code style="font-family:Consolas,monospace;font-size:13.5px;background:#eaeef2;padding:1px 4px;border-radius:3px;">memcal</code> / <code style="font-family:Consolas,monospace;font-size:13.5px;background:#eaeef2;padding:1px 4px;border-radius:3px;">selftest</code> 与 HTTP 客户端会话，均为终端真实字节渲染。</p>
+  </div>
+
+  <h2 style="margin:0 0 16px;font-size:21px;font-weight:800;color:#141c26;border-left:5px solid #1a5fb4;padding-left:12px;">一、先看这块卡：主机、三个时钟域、两条 DDR3</h2>
+
+  <p style="margin:0 0 18px;">加速卡是浪潮 YPCB-00338，FPGA 为 XC7K480T。它的数据通路可以用一句话概括：<strong style="color:#141c26;">主机看到一整块 4 GiB 连续地址，硬件按地址最高位把它劈成两个并行通道。</strong></p>
+
+  <p style="margin:0 0 20px;text-align:center;"><img src="fig1.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="openTPU 数据通路"></p>
+
+  <p style="margin:0 0 18px;">从主机往里走，每一跳都在换"语言"：</p>
+
+  <div style="margin:0 0 22px;">
+    <div style="display:flex;padding:12px 0;border-bottom:1px solid #edf0f3;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#1a5fb4;">PCIe Gen2 x8</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">实测主机→卡 0.93 GB/s、卡→主机 1.42 GB/s。权重只在加载时走这条路。</div>
+    </div>
+    <div style="display:flex;padding:12px 0;border-bottom:1px solid #edf0f3;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#1a5fb4;">XDMA</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">Xilinx 的 PCIe IP。两条路：BAR0 走控制寄存器（慢），AXI4 主口 128 位 @250 MHz 直接读写 DDR3。</div>
+    </div>
+    <div style="display:flex;padding:12px 0;border-bottom:1px solid #edf0f3;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#6b4ba8;">axi_split2</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">只看地址 bit31：0 走通道 0，1 走通道 1。一行 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">assign awc = s_awaddr[31];</code> 就是全部逻辑。</div>
+    </div>
+    <div style="display:flex;padding:12px 0;border-bottom:1px solid #edf0f3;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#2d7d5b;">mem_ch ×2</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">每通道一座桥：16 字节 beat 打包成 64 字节、128 位转 512 位、异步 FIFO 跨时钟域。板子没有 DM 引脚，部分 beat 的写要在这里做读-改-写。</div>
+    </div>
+    <div style="display:flex;padding:12px 0;border-bottom:1px solid #edf0f3;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#2d7d5b;">LiteDRAM ×2</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">自研 DDR3 控制器，512 位 @133 MHz，一条命令一个 64 字节 beat，没有 AXI 协议开销。</div>
+    </div>
+    <div style="display:flex;padding:12px 0;">
+      <div style="width:104px;flex:none;font-size:14px;font-weight:700;color:#c4562f;">DDR3 ×2</div>
+      <div style="font-size:14.5px;line-height:1.8;color:#3d4b5c;">各 2 GiB，72 位含 ECC，双通道峰值 17.07 GB/s。</div>
+    </div>
+  </div>
+
+  <p style="margin:0 0 18px;">有两个数字值得记住。第一，<strong style="color:#141c26;">地址不是"前 2 GiB 走 ch0、后 2 GiB 走 ch1"，而是每 64 字节换一次通道</strong> —— 因为矩阵单元每拍要吃 128 字节权重，正好等于 ch0 一个 beat 加 ch1 一个 beat，两个通道天然并行、负载均分。</p>
+
+  <p style="margin:0 0 18px;">第二，这不是别人家的 MIG。原本用 Xilinx MIG + SmartConnect，一测占掉 6.03 万 LUT / 5.0 万 FF，全设计的 27.9% / 30.2%，接近三分之一的面额花在"搬数据"上。换成自研 LiteDRAM 后估算省下约 3 万 LUT + 3 万 FF，代价是标定要自己写（这个坑第四节会踩）。</p>
+
+  <h2 style="margin:34px 0 16px;font-size:21px;font-weight:800;color:#141c26;border-left:5px solid #1a5fb4;padding-left:12px;">二、核心只有一个 slice：1 个指挥家 + 5 个执行器</h2>
+
+  <p style="margin:0 0 20px;">整个加速器目前只做<strong style="color:#141c26;">一片 slice</strong>。里面有一个取指译码的 SEQ，五个并发执行单元，一块所有人都要抢的片上暂存。</p>
+
+  <p style="margin:0 0 20px;text-align:center;"><img src="fig2.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="slice 内部结构"></p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">矩阵单元（MXU）</strong>是主角：4 列脉动阵列，每列 128 个 DSP48，一拍完成 128 个 int8×int8 的精确累加，整机 512 MAC/拍。133 MHz 下约 680 亿次 int8 乘加/秒。注意延迟和吞吐是两件事：一条 MM 指令的点积延迟 23 拍（CLS + MCOLS + 3），但后续指令会重叠执行把延迟摊掉。</p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">权重不落地。</strong>很多人以为片上那 256 KiB 是拿来缓存权重的 —— 不是，最小的层也有几十 MB。TMEM 装的是矩阵乘输出、softmax 的中间量、KV cache 的切片；权重由 MXU 一边算一边从 DDR3 流式读，每拍 1024 位，用完就丢。</p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">于是 TMEM 成了唯一的争用点。</strong>8 个读端口各配一套独立副本，所以读永不冲突；4 个写端口每拍仲裁，优先级固定 <span style="color:#c4562f;">DMA &gt; 片间 &gt; VPU &gt; MXU drain &gt; 量化器</span>，而且"要么全给、要么全不给" —— 没抢到的单元停顿一拍。实测 MXU 忙率 100% 时，MAC 利用率只有 91%，差的这 9% 就停在仲裁上。</p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">矩阵乘之外的活交给 VPU 和量化器。</strong>8 条 lane（等于 TMEM 的 bank 数）做 exp / rsqrt / log2 / rdot / outer / argmax 这些逐元素与归约；量化器负责 fp32 与 int8 之间的往返，每块附一个 fp32 scale —— 量化误差就是从这里来的。</p>
+
+  <p style="margin:0 0 18px;">硬件极其克制：<strong style="color:#141c26;">指令只有 17 条，每条固定 256 bit</strong>（8 个 32 位字）。没有 cache，没有隐藏调度，每一次数据移动都是一条指令，所以一条 trace 就能解释性能从哪来。复杂度被推给了编译器 —— 这也解释了为什么这个项目里 Python 侧比 SystemVerilog 还难读。</p>
+
+  <h3 style="margin:28px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">三级存储，三级带宽，瓶颈在最后一跳</h3>
+
+  <p style="margin:0 0 16px;">从外到内：PCIe 4 GB/s（实测 0.93 / 1.42）→ DDR3 17.07 GB/s → 核心侧 15.46 GB/s。数字看着是递减的，但真正的天花板是最后一级：128 字节/拍 × 133.33 MHz。</p>
+
+  <div style="margin:0 0 18px;padding:14px 16px;background:#fdf6f2;border:1px solid #f2dfd4;border-radius:8px;">
+    <p style="margin:0;font-size:14.5px;line-height:1.85;color:#8a4a2c;"><strong>Decode 是被 DRAM 带宽钉死的。</strong>本次实测 Qwen3-0.6B 解码时 DRAM 读 16.09 GB/s，占 17.07 GB/s 峰值的 94%，MXU 忙率 100% —— 也就是说卡已经没什么可优化了，除非换模型格式或加带宽。这也解释了为什么 4-bit 权重能把 decode 提速 40% 以上：它直接减少每个 token 的字节数。</p>
+  </div>
+
+  <h2 style="margin:34px 0 16px;font-size:21px;font-weight:800;color:#141c26;border-left:5px solid #1a5fb4;padding-left:12px;">三、上板：怎么确认这块卡是好的</h2>
+
+  <p style="margin:0 0 18px;">硬件设计再漂亮，上板第一步永远是"它到底在不在"。这一步在 Windows 上尤其容易误判，所以我把它拆成五道检查，每道都有明确的判据。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">① 枚举：先问总线，别问驱动</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot1_devices.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="otpuwin devices"></p>
+
+  <p style="margin:0 0 18px;"><code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">devices</code> 把 XDMA 暴露的每个接口都列出来：<code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">\user</code>（寄存器）、<code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">\h2c_0</code> / <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">\c2h_0</code>（主机→卡 / 卡→主机 DMA）、<code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">\event_01</code>。四个都在，才说明驱动绑上了。</p>
+
+  <p style="margin:0 0 18px;">这里踩过一个大坑：工具原来会打印"驱动已加载但没有暴露接口"，而代码<strong style="color:#141c26;">从没检测过驱动</strong>，那句话是硬编码的猜测。真实情况往往是 FPGA 掉了配置、整个 PCIe function 从总线上消失 —— 两者的修法完全相反（一个是重装驱动，一个是重烧 bitstream）。现在这个工具改成先查 PCI 枚举器再下结论。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">② 巡检：smi 要看的是"运行中"的样子</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot2_smi.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="otpu-smi"></p>
+
+  <p style="margin:0 0 18px;">这张是 Qwen3-0.6B 正在解码时抓的，几行数字值得逐条读：</p>
+
+  <div style="margin:0 0 20px;padding:0;">
+    <div style="display:flex;padding:10px 14px;background:#f6f8fa;border-radius:6px 6px 0 0;">
+      <div style="width:96px;flex:none;font-size:13.5px;color:#8a94a0;">Bitstream</div>
+      <div style="font-size:14.5px;color:#2b3542;">D=128 MCOLS=4 LANES=8，regmap v3，133 MHz —— host 自动读版本寄存器适配，不用手配</div>
+    </div>
+    <div style="display:flex;padding:10px 14px;background:#fbfcfd;">
+      <div style="width:96px;flex:none;font-size:13.5px;color:#8a94a0;">DRAM</div>
+      <div style="font-size:14.5px;color:#2b3542;">1,429 / 4,096 MiB 常驻（模型镜像），KV 只用 2 / 231 MiB</div>
+    </div>
+    <div style="display:flex;padding:10px 14px;background:#f6f8fa;">
+      <div style="width:96px;flex:none;font-size:13.5px;color:#8a94a0;">DRAM BW</div>
+      <div style="font-size:14.5px;color:#2b3542;">16.14 GB/s，读 16.08 写 0.06 —— 解码时几乎纯读，符合"权重流式"的设计</div>
+    </div>
+    <div style="display:flex;padding:10px 14px;background:#fbfcfd;">
+      <div style="width:96px;flex:none;font-size:13.5px;color:#8a94a0;">利用率</div>
+      <div style="font-size:14.5px;color:#2b3542;">RUN 100% / MXU 100% / MAC 91% / VPU 9% / QNT 5% / DMA 2%</div>
+    </div>
+    <div style="display:flex;padding:10px 14px;background:#f6f8fa;border-radius:0 0 6px 6px;">
+      <div style="width:96px;flex:none;font-size:13.5px;color:#8a94a0;">Stalls</div>
+      <div style="font-size:14.5px;color:#2b3542;">MXU no-MAC 9%（MXU-starve 1%）、TMEM-deny 3%、DRAM-req-wait 0%</div>
+    </div>
+  </div>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">MXU 100% 但 MAC 只有 91%</strong>，缺口全在 TMEM 仲裁和 DRAM 等待上 —— 这就是上一节说的"硬件不是满负荷，而是被存储卡住一点"。另外注意 DMA 只占 2%：解码时数据不是靠 CPU 搬的，是 MXU 直接流式吃 DRAM。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">③ 标定：DDR 的相位窗口有多宽</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot3_memcal.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="memcal status"></p>
+
+  <p style="margin:0 0 18px;">DDR3 收发靠 DQS 对齐，9 片颗粒是 fly-by 串起来的，每片到控制器的时间略有差异，所以控制器必须扫相位找公共窗口。这张截图里出现了两个数：</p>
+
+  <div style="margin:0 0 20px;display:flex;gap:12px;">
+    <div style="flex:1;padding:14px;background:#f2faf6;border:1px solid #d6ecdf;border-radius:8px;">
+      <div style="font-size:13px;color:#8a94a0;margin-bottom:6px;">通道 1（正常）</div>
+      <div style="font-size:22px;font-weight:800;color:#2d7d5b;">1289 ps</div>
+      <div style="font-size:13px;color:#5a6675;margin-top:4px;">77 步公共写窗口</div>
+    </div>
+    <div style="flex:1;padding:14px;background:#fdf4f2;border:1px solid #f0d9d3;border-radius:8px;">
+      <div style="font-size:13px;color:#8a94a0;margin-bottom:6px;">通道 0（重标后）</div>
+      <div style="font-size:22px;font-weight:800;color:#c4562f;">17 ps</div>
+      <div style="font-size:13px;color:#5a6675;margin-top:4px;">1 步，贴着边界</div>
+    </div>
+  </div>
+
+  <p style="margin:0 0 18px;">17 ps 能过全部自测，但采集点几乎贴着边界 —— 这就是之前反复看到 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">ECC_DED</code> 的来源。更要紧的是截图第一行：<strong style="color:#141c26;">STATUS 报两个通道都标定成功，可核内 CPU 那一次是失败的</strong>（"the core's CPU: held"）。主机侧重标只修好了当下，一旦复位或重新配置，核内 CPU 会再标一次，很可能还是失败。</p>
+
+  <p style="margin:0 0 18px;">这类窄窗口重配 bitstream 修不好，需要整机冷启动让颗粒重新训练。冷启动后若仍是几十 ps，那就是 ch0 的链路或供电问题，属硬件。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">④ 分级自测：12 关全过才算"卡是好的"</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot4_selftest.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="selftest"></p>
+
+  <p style="margin:0 0 18px;">自测是分级的，前一级不过就停，并给出针对性的 hint。顺序本身就是一个排障决策树：</p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">link</strong>（寄存器答不答）→ <strong style="color:#141c26;">config</strong>（bitstream 的 D/MCOLS/LANES 对不对）→ <strong style="color:#141c26;">calib</strong>（两通道标定完成）→ <strong style="color:#141c26;">scrub</strong>（带 ECC 的 DRAM 上电后没写过的 beat 读会挂，得先清零）→ <strong style="color:#141c26;">regs</strong> / <strong style="color:#141c26;">addr</strong> / <strong style="color:#141c26;">pattern</strong>（地址线、64 字节交织、跨 4 GiB 边界）→ <strong style="color:#141c26;">bandwidth</strong> → <strong style="color:#141c26;">kernel</strong> / <strong style="color:#141c26;">vops</strong> / <strong style="color:#141c26;">stream</strong>（每个单元都跑一段程序，与 ISA 模拟器逐位比对）→ <strong style="color:#141c26;">ecc</strong>。</p>
+
+  <p style="margin:0 0 18px;">本次结果：ID <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">0x4f545055</code>（"OTPU"），主机↔卡 0.93 / 1.42 GB/s，kernel 阶段 9084 周期，ECC 0 纠正 0 不可纠错，<strong style="color:#2d7d5b;">12 关全 PASS</strong>。</p>
+
+  <div style="margin:0 0 26px;padding:16px 18px;background:#f6f8fa;border-left:3px solid #c4562f;border-radius:0 6px 6px 0;">
+    <p style="margin:0 0 8px;font-size:14.5px;font-weight:700;color:#8a4a2c;">这一轮真实踩到的两个坑</p>
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.8;color:#4a5665;"><strong>① XDMA 报 <code style="font-family:Consolas,monospace;font-size:13px;">OSError 1359</code></strong>（ReadFile 内部错误）：不是卡坏，是 Windows 的 XDMA 驱动偶尔丢 IRP。实测单线程纯 DMA 读 8680 次仍有 3 次失败，两地址单独读 20/20 成功，64 B 与 4 KiB 错误率相同（按 IRP 计）—— 说明与并发无关。修法是单次 IRP 重试（上限 3），35/35 一次重试即恢复。</p>
+    <p style="margin:0;font-size:14px;line-height:1.8;color:#4a5665;"><strong>② 服务僵死但进程还在</strong>：FPGA 掉配置后，<code style="font-family:Consolas,monospace;font-size:13px;">otpuserver</code> 握着已失效的 XDMA 句柄继续存活，日志停在某一刻再无记录。设备重新枚举后它接不上新设备 —— 必须重启服务，否则一直是"假存活"。</p>
+  </div>
+
+  <h2 style="margin:34px 0 16px;font-size:21px;font-weight:800;color:#141c26;border-left:5px solid #1a5fb4;padding-left:12px;">四、给本地智能体搭一个 server</h2>
+
+  <p style="margin:0 0 18px;">卡好了，下一步是让它对"会调 HTTP 的东西"可用：Cline、Continue、OpenWebUI、LangChain，或者一段 curl。otpu-server 就是这层 —— 它不是又一个命令行工具，而是把这张卡包成 OpenAI 协议。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">一条命令起服务</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot5_server.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="start_server"></p>
+
+  <p style="margin:0 0 18px;">43 秒把 Qwen3-0.6B 的 int8 镜像搬进卡里（量化 + 组装 image，不是简单拷贝），之后每个请求都是热的。几个参数值得先定好：</p>
+
+  <div style="margin:0 0 20px;padding:14px 16px;background:#f6f8fa;border-radius:8px;font-family:Consolas,monospace;font-size:13.5px;line-height:2;color:#2b3542;overflow-x:auto;">
+    -Model qwen3&nbsp;&nbsp;&nbsp;&nbsp;# 短名或 checkpoint 目录<br>
+    -Port 8080&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 默认只监听 127.0.0.1<br>
+    -Cap 4096&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# KV 容量（token），8192 约 84 MiB<br>
+    -MaxNew 512&nbsp;&nbsp;&nbsp;&nbsp;# 单次回复上限<br>
+    -Bind 0.0.0.0 -ApiKey xxx&nbsp;&nbsp;# 要暴露到局域网时，务必带 key
+  </div>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">客户端：就是标准 OpenAI SDK</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot6_api.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="客户端会话"></p>
+
+  <p style="margin:0 0 18px;">注意第二轮的 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">prompt=18</code>：同一个 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">X-Session-Id</code> 下，第二轮只给新问题算了 18 个 token，上一轮的 KV 缓存还钉在卡上 —— 这才是"服务端"相对"命令行聊天"的真正价值。对比第一轮 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">prompt=49</code>（含 system），省下的就是重复 prefill。</p>
+
+  <p style="margin:0 0 18px;">在 Cline / Continue / 任何 OpenAI 兼容客户端里，配置就三行：</p>
+
+  <div style="margin:0 0 20px;padding:14px 16px;background:#1d2530;border-radius:8px;font-family:Consolas,monospace;font-size:13px;line-height:1.9;color:#e6edf3;overflow-x:auto;">
+    <span style="color:#7d8590;">// base_url</span> http://127.0.0.1:8080/v1<br>
+    <span style="color:#7d8590;">// api_key</span> unused&nbsp;&nbsp;<span style="color:#7d8590;">（默认无鉴权）</span><br>
+    <span style="color:#7d8590;">// model</span>&nbsp;&nbsp; Qwen3-0.6B
+  </div>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">服务自己也会报账</h3>
+
+  <p style="margin:0 0 16px;text-align:center;"><img src="shot7_status.png" style="max-width:100%;border:1px solid #e6e9ee;border-radius:6px;" alt="status"></p>
+
+  <p style="margin:0 0 18px;"><code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">/api/v1/tpu/status</code> 把卡和队列一起报出来：模型、镜像、温度、DRAM 总量、KV 用量、钉住的会话数、累计 token 与排队等待。另有 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">/metrics</code>（Prometheus）和 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">/api/v1/tpu/logs</code>（每一轮的输入输出原文）。</p>
+
+  <p style="margin:0 0 18px;">日志这件事值得单独说：访问日志只能证明"发生过请求"，回答不了"客户端到底发了什么、卡到底答了什么"。所以每一轮都落一条 JSON 到 journal，包含 input / output 原文、tokens、prefill / TTFT / decode 耗时、finish_reason、以及这一轮是复用了 KV 还是重建了缓存。<strong style="color:#141c26;">排查"答非所问"时，这个文件比任何指标都有用。</strong></p>
+
+  <h3 style="margin:26px 0 12px;font-size:17px;font-weight:700;color:#1a5fb4;">三条边界，先知道再上手</h3>
+
+  <div style="margin:0 0 20px;">
+    <p style="margin:0 0 12px;font-size:15px;line-height:1.85;"><strong style="color:#c4562f;">① 一个进程一块卡。</strong>服务在<strong>整个生命周期</strong>持有设备锁，不是每个请求持锁。所以服务跑着的时候，<code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">otpu-chat</code> 会报"卡被占用"，设 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">OTPU_LOCK_WAIT</code> 也没用 —— 等不到。要么停服务，要么只走 HTTP。</p>
+    <p style="margin:0 0 12px;font-size:15px;line-height:1.85;"><strong style="color:#c4562f;">② 一个进程一个模型。</strong>换模型等于重启：卡里只有一份 image，权重是量化后重新组装进去的。</p>
+    <p style="margin:0 0 0;font-size:15px;line-height:1.85;"><strong style="color:#c4562f;">③ prefill 是二次增长的。</strong>671 token 约 2.3 s，2033 token 约 21 s。所以 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">-Cap</code> 别开太大也不能太小：默认 2048 塞长 prompt 会被 <code style="font-family:Consolas,monospace;font-size:13.5px;background:#f1f3f5;padding:1px 4px;border-radius:3px;">finish_reason: length</code> 截断，8192 则 KV 占 84 MiB（4 GiB 放得下）。</p>
+  </div>
+
+  <p style="margin:0 0 18px;">还有一个我们这次实测撞到的边角：<strong style="color:#141c26;">新会话第一轮如果与设备里已有的前缀完全相同，服务会返回空的 200</strong>（重放判定误判）。它不是数据错误，但会让客户端莫名其妙 —— 换一个问法或换个会话即可绕开，代码侧正在修。</p>
+
+  <h2 style="margin:34px 0 16px;font-size:21px;font-weight:800;color:#141c26;border-left:5px solid #1a5fb4;padding-left:12px;">五、这套东西适合谁，不适合谁</h2>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">适合：</strong>想从"Python 里的一次 matmul"一路读到"FPGA 里的连线"的人。这个仓库是少见的可以端到端读完的加速器：硬件、指令集、模拟器、编译器、host 全在一个 monorepo 里，而且板卡输出的 token 与模拟器<strong>逐位一致</strong>。</p>
+
+  <p style="margin:0 0 18px;"><strong style="color:#141c26;">不适合：</strong>拿它当生产推理服务。0.6B 这个量级的知识和指令跟随都有限 —— 我们问它"水的沸点"、"中国的首都"它答得对，问稍偏门一点的事实就开始编。它证明的是<strong style="color:#141c26;">"这块硬件能把模型跑对、跑满带宽"</strong>，不是"这个模型能替代云端 API"。</p>
+
+  <p style="margin:0 0 18px;">如果目标是让本地智能体答得准，优先级应该是：换更强的模型（仓库里 Qwen3.5-2B / 4B 都有）→ 精简 prompt → 加检索。RAG 排最后：它解决"知识不在参数里"，解决不了"模型不会用上下文"。</p>
+
+  <div style="margin:30px 0 0;padding:18px;background:#f6f8fa;border-radius:10px;">
+    <p style="margin:0 0 10px;font-size:14.5px;font-weight:700;color:#141c26;">一分钟复现（Windows + 已烧 bitstream 的卡）</p>
+    <p style="margin:0;font-size:13.5px;line-height:2;font-family:Consolas,monospace;color:#3d4b5c;overflow-x:auto;">
+      python -m otpuwin devices&nbsp;&nbsp;&nbsp;# 四个接口在？<br>
+      python -m otpuwin memcal status&nbsp;# 两通道标定完？<br>
+      python -m otpuwin selftest&nbsp;&nbsp;&nbsp;&nbsp;# 12 关全过？<br>
+      .\win_test\scripts\start_server.ps1 -Model qwen3 -Port 8080 -Cap 4096<br>
+      curl http://127.0.0.1:8080/v1/models
+    </p>
+  </div>
+
+  <p style="margin:28px 0 0;font-size:13.5px;color:#8a94a0;line-height:1.9;">源码与文档：仓库 <code style="font-family:Consolas,monospace;font-size:13px;">openTPU</code>，硬件在 <code style="font-family:Consolas,monospace;font-size:13px;">rtl/</code>，板级在 <code style="font-family:Consolas,monospace;font-size:13px;">rtl/boards/ypcb-00338/</code>，host 与工具在 <code style="font-family:Consolas,monospace;font-size:13px;">opentpu/host/</code> 与 <code style="font-family:Consolas,monospace;font-size:13px;">win_test/otpuwin/</code>，服务在 <code style="font-family:Consolas,monospace;font-size:13px;">otpu_server/</code>。文中的架构讲解源自仓库自带的《从零看懂一片 TPU》教程。</p>
+
+</section>
+<!-- WXBODY-END -->
+</div>
+</body>
+</html>

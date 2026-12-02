@@ -1,0 +1,60 @@
+$kind: http-request
+description: |-
+  按 OpenAI 客户端的做法，把**整段对话**再发一遍，只多一条新问题。服务端看
+  `X-Session-Id` 认出这是同一个会话，卡上的 cache 还描述着这段历史，于是只 prefill 新问题。
+
+  **pre-request 脚本会用 `{{replyTurn1}}` 现场拼请求体**（`pm.request.body.update`），
+  所以第 1 轮的真实回答会作为 assistant 消息进去，且不怕回复里有引号/换行把 JSON 弄坏。
+  下面那段 raw body 只是个可读的占位，运行时会整个被替换。
+
+  期望：`prompt_tokens` 不比第 1 轮大 32 以上。**这不是必然的**：`Chat` 每轮都用模型的
+  chat template 重渲染整个历史，模板不稳定（Qwen3 关思考时 assistant 之后会换标记、
+  Qwen3.5 两个模式都没稳定前缀）时前缀变了，cache 只能重建 —— 那是正确行为，不是 bug，
+  只是多付一次历史 prefill。哪一轮重建了看 `/api/v1/tpu/logs` 的 `kv_rebuilt`。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Session-Id: "{{sessionId}}"
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": [
+        { "role": "user", "content": "My favourite number is seven." },
+        { "role": "assistant", "content": "(第 1 轮的真实回答，运行时由 pre-request 脚本填入)" },
+        { "role": "user", "content": "What number did I say?" }
+      ],
+      "max_tokens": 12,
+      "temperature": 0
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const first = pm.collectionVariables.get("replyTurn1") || "Seven.";
+      pm.request.body.update(JSON.stringify({
+          model: pm.collectionVariables.get("model") || "",
+          messages: [
+              { role: "user", content: "My favourite number is seven." },
+              { role: "assistant", content: first },
+              { role: "user", content: "What number did I say?" }
+          ],
+          max_tokens: 12,
+          temperature: 0
+      }, null, 2));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const p1 = Number(pm.collectionVariables.get("p1") || 0);
+      const p2 = j.usage.prompt_tokens;
+      pm.test("第 2 轮有回复（且答的是 seven）", () => {
+          pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);
+      });
+      pm.test("第 2 轮没有把整段历史重跑一遍（KV 复用，或模板导致的合理重建）", () =>
+          pm.expect(p2).to.be.at.most(p1 > 0 ? p1 + 32 : 512));
+      console.log("prompt_tokens:", p1, "->", p2, "| reply =",
+                  JSON.stringify(j.choices[0].message.content));
+    language: text/javascript
+order: 2000

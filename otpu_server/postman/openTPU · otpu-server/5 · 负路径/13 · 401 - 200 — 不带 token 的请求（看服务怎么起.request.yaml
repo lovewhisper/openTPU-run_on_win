@@ -1,0 +1,39 @@
+$kind: http-request
+name: 13 · 401 / 200 — 不带 token 的请求（看服务怎么起的）
+description: |-
+  这条**故意不带 Authorization**（请求级 auth = No Auth，覆盖集合级的 Bearer）。
+
+  - 服务用 `--api-key` / `-ApiKey` 起的 → `401 {"error":{"message":"missing or wrong bearer token"}}`；
+  - 没带 key（只在 127.0.0.1 上才合理）→ 就是正常 200。
+
+  所以这条的断言是"两种都算对"，但**结果本身是有信息量的**：它告诉你这个端口现在是不是
+  裸奔。`--host 0.0.0.0` 又没 key，等于把卡交给整个网段。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": [
+        { "role": "user", "content": "hi" }
+      ],
+      "max_tokens": 4
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("401（有 key）或 200（没 key）", () => pm.expect([200, 401]).to.include(pm.response.code));
+      if (pm.response.code === 401) {
+          pm.test("401 的文案指向 bearer token", () =>
+              pm.expect(pm.response.json().error.message).to.include("bearer"));
+          console.log("这个服务要 token：在环境里填 apiKey，或在集合 Authorization 里改");
+      } else {
+          console.log("这个服务不需要 token（只应出现在 127.0.0.1 上）");
+      }
+    language: text/javascript
+order: 3000

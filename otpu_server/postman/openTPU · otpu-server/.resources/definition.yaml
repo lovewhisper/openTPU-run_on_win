@@ -1,0 +1,48 @@
+$kind: collection
+description: |
+  
+  `otpu-server` 的 HTTP 接口集合：OpenAI 兼容的 `/v1`，加板卡自己的数字 `/api/v1/tpu`。
+
+  **怎么用**
+
+  1. 起服务（一个进程只服务一个模型，卡被独占，所以先停掉 otpu-chat / otpu-smi）：
+     ```powershell
+     .\win_test\scripts\start_server.ps1 -Model lfm2 -Port 8080
+     # 没有卡、只想调 HTTP 形状：
+     .\win_test\scripts\start_server.ps1 -Model lfm2 -Backend isa -Port 8080
+     ```
+  2. 导入 `otpu-server.postman_collection.json` 与 `otpu-server.postman_environment.json`，
+     在右上角选上这个环境。
+  3. 变量（环境里改，不用改请求）：
+     `baseUrl` = `http://127.0.0.1:8080`、`apiKey` = 服务端 `--api-key` 的值（没配就留空）、
+     `model` = 留空即可（`01` 会自动填成 `/v1/models` 返回的 id）、
+     `sessionId` = 会话测试用的固定 id。
+  4. 按编号顺序点：`00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10`，负路径 11~13，
+     收尾 14~15。`05 → 06` 有依赖（06 用 05 的回答拼历史）。
+
+  **几个必须知道的点（否则会误判成 bug）**
+
+  - **一次只能跑一轮推理。** 三个请求同时发，会看到 0.6/1.0/1.4 s 的阶梯，不是并行加速 ——
+    卡上一次只跑得下一轮（一份 image、一份 KV）。这是设计，不是性能问题。
+  - **多轮不一定命中 KV cache。** 取决于模型的 chat template 是否给稳定前缀。`06` 的断言放宽到
+    "+32 token 以内"，具体哪轮重建了看 `09` 里的 `kv_rebuilt`。
+  - **慢请求别让 Postman 先超时**：Settings → General → Request timeout 设 0（不超时）
+    或 ≥ 300000。服务端的 `--timeout` 默认 1800 s。
+  - **本地代理**：如果 Postman 开了 Use system proxy 而系统设了 `http_proxy`，
+    访问 127.0.0.1 可能被代理拦成 404。Settings → Proxy 里关掉，或把 127.0.0.1 加进 bypass。
+  - **流式看的是 SSE 文本**：`03` 的响应体是一行行 `data: {...}`，不是拼好的答案；
+    想直接读答案用 `02`。
+
+  接口定义以 `otpu_server/otpuserver/api.py` 为准，端到端检查见
+  `python otpu_server/tests/test_api_live.py --url http://127.0.0.1:8080`（29 项）。
+variables:
+  baseUrl: http://127.0.0.1:8080
+  apiKey: ""
+  model: ""
+  sessionId: postman-session-1
+auth:
+  - id: 89e62da3-e937-43f9-9821-8065697a6299
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{apiKey}}"

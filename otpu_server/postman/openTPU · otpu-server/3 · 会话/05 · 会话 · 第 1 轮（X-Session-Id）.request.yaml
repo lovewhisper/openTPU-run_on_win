@@ -1,0 +1,40 @@
+$kind: http-request
+description: |-
+  `session_id` 是这套 API 里唯一超出 OpenAI schema 的东西：放在请求头 `X-Session-Id`，
+  或者请求体的 `user` / `session_id` 字段（`api.py: _sid()`，头优先）。
+
+  它的作用是把这段对话的 KV cache 钉在卡上 —— 下一轮只 prefill 新问题，而不是把整个历史
+  重跑一遍。**第 1 轮的回答会被存进集合变量 `replyTurn1`，第 2 轮（06）在 pre-request
+  里拿它拼历史**，所以 05 → 06 要按顺序跑。
+
+  期望：正常回复；`usage.prompt_tokens` 记进 `p1`，06 用它做对比。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Session-Id: "{{sessionId}}"
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": [
+        { "role": "user", "content": "My favourite number is seven." }
+      ],
+      "max_tokens": 10,
+      "temperature": 0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200 且第 1 轮有回复", () => {
+          pm.response.to.have.status(200);
+          pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);
+      });
+      pm.collectionVariables.set("replyTurn1", j.choices[0].message.content);
+      pm.collectionVariables.set("p1", j.usage.prompt_tokens);
+      console.log("第 1 轮 prompt_tokens =", j.usage.prompt_tokens,
+                  "| reply =", JSON.stringify(j.choices[0].message.content));
+    language: text/javascript
+order: 1000

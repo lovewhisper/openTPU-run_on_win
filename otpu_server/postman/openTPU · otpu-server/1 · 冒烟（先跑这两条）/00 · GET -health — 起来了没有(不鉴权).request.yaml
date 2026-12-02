@@ -1,0 +1,17 @@
+$kind: http-request
+name: 00 · GET /health — 起来了没有(不鉴权)
+description: |-
+  服务存活探针，**不需要 Authorization**（`api.py: do_GET` 里 `/health` 和 `/metrics` 在
+  `_guard()` 之前返回）。启动脚本等你到它 ok 才继续，所以 Postman 里它也应当第一个点。
+
+  期望：`200 {"status": "ok"}`。这一步 404/连接被拒绝，说明端口或 `--host` 不对，
+  后面所有请求都不必试了。
+url: "{{baseUrl}}/health"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("200 OK", () => pm.response.to.have.status(200));
+      pm.test("status = ok", () => pm.expect(pm.response.json().status).to.eql("ok"));
+    language: text/javascript
+order: 1000

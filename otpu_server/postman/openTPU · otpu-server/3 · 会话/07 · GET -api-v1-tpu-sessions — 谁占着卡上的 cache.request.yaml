@@ -1,0 +1,31 @@
+$kind: http-request
+name: 07 · GET /api/v1/tpu/sessions — 谁占着卡上的 cache
+description: |-
+  队列视图：每个会话的 `pinned`（KV 还在不在卡上）、`turns`、`idle_s`、token 计数，
+  外加 `queued`（等待中的请求数）、`running`（正在跑的那一个）、`stats`。
+
+  盯屏时最有用的三个数：`pinned`（占着 cache 的会话数，到 `--max-sessions` 8 就 LRU 淘汰）、
+  `queued`（>0 说明卡是瓶颈，正是设计的常态）、`stats.cancelled`（客户端中途断开的次数）。
+
+  `--session-ttl`(900 s) 到了会把空闲会话的 cache 放掉，`pinned` 归零是正常的。
+url: "{{baseUrl}}/api/v1/tpu/sessions"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("object=list，data 是队列视图", () => {
+          pm.expect(j.object).to.eql("list");
+          pm.expect(j.data).to.have.property("sessions");
+          pm.expect(j.data.sessions).to.be.an("array");
+      });
+      pm.test("有 queued / pinned / stats", () => {
+          pm.expect(j.data).to.have.property("queued");
+          pm.expect(j.data).to.have.property("pinned");
+          pm.expect(j.data).to.have.property("stats");
+      });
+      console.log("pinned", j.data.pinned, "queued", j.data.queued,
+                  "sessions", j.data.sessions.map(s => s.id + (s.pinned ? "(pinned)" : "")));
+    language: text/javascript
+order: 3000

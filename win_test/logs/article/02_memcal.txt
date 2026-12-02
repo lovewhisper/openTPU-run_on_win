@@ -1,0 +1,6 @@
+﻿controllers: LiteDRAM, calibrated by the core's CPU; STATUS calibration: channel 0 yes, channel 1 yes
+the core's CPU: held (the host calibrates); channel 0 failed (no CK phase common to every lane), channel 1 ok
+  channel 0: failed (no CK phase common to every lane)
+  channel 1: CK step -49, common write window 1289 ps (77 steps), write latency [0, 0, 0, 0, 0, 0, 0, 0, 0], read taps [8, 9, 7, 7, 5, 5, 14, 14, 5], read bitslip offsets: lane 3 bit 6 +2, lane 8 bit 3 +2, 6.34 s
+last calibration (host), channel 0: CK step -55, common write window 17 ps (1 steps), write latency [0, 0, 0, 0, 0, 0, 0, 0, 0], read taps [13, 13, 12, 13, 5, 6, 5, 6, 7], read bitslip offsets: lane 5 bit 1 +2, lane 5 bit 2 +2, lane 5 bit 3 +2, lane 6 bit 1 +2, lane 6 bit 2 +2, lane 6 bit 4 +2, lane 7 bit 2 -2, lane 7 bit 3 -2, lane 7 bit 4 -2, lane 8 bit 0 -2, lane 8 bit 5 -2, 186.8 s
+last calibration (host), channel 1: CK step -49, common write window 1289 ps (77 steps), write latency [0, 0, 0, 0, 0, 0, 0, 0, 0], read taps [8, 9, 7, 7, 5, 5, 14, 14, 5], read bitslip offsets: lane 3 bit 6 +2, lane 5 bit 0 +2, lane 5 bit 2 +2, lane 8 bit 3 +2, 162.5 s

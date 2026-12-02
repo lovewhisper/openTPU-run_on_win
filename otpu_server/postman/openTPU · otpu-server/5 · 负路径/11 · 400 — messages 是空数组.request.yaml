@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  服务端拒绝的请求**也会进 journal**（`api.py: _record_messages`，`status=error` 带原因），
+  因为"这个客户端到底发了什么"正是 400 时最想知道的。
+
+  期望：`400 {"error":{"message":"'messages' must be a non-empty array",
+  "type":"invalid_request_error"}}`。注意区分：`messages` **不是数组**是另一条错误文案
+  （`'messages' must be an array`），两者都是 400。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": []
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("400", () => pm.response.to.have.status(400));
+      pm.test("type = invalid_request_error", () =>
+          pm.expect(pm.response.json().error.type).to.eql("invalid_request_error"));
+      pm.test("message 说清是 messages 的问题", () =>
+          pm.expect(pm.response.json().error.message).to.include("messages"));
+    language: text/javascript
+order: 1000

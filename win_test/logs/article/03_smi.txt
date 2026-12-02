@@ -1,0 +1,17 @@
+﻿otpu-smi 0.2.1                                                  Sat Nov 07 14:16:39 2026
+╭─ Device 0 · /dev/xdma0 ──────────────────────────────────────────────────────────────╮
+│ Bitstream  D=128 MCOLS=4 LANES=8           build 00000000   133 MHz     regmap v3    │
+│ Link       PCIe n/a                        DDR3-1066 ch0 ok  ch1 ok     Temp 56 °C   │
+│ State      Running                         Power n/a                    Board 48 °C  │
+│ DRAM       ███░░░░░ 1,429 / 4,096 MiB      KV ░░░░░░░░ 2 / 231 MiB                   │
+│ DRAM BW    16.14 GB/s                      read 16.08  write 0.06 GB/s               │
+├─ Utilization over 201 ms ────────────────────────────────────────────────────────────┤
+│ RUN ██████████ 100%     MXU ██████████ 100%     MAC █████████░  91%                  │
+│ VPU █░░░░░░░░░   9%     QNT █░░░░░░░░░   5%     DMA ░░░░░░░░░░   2%                  │
+│ Stalls  MXU no-MAC 9% (MXU-starve 1%)   TMEM-deny 3%   DRAM-req-wait 0%              │
+│ IPC     2.26e-03                                                                     │
+├─ Process ────────────────────────────────────────────────────────────────────────────┤
+│ PID 9748   __main__.py --model qwen3 --backend board --dev 0 --host 127.0.0.1 --port │
+│ Model Qwen3-0.6B   tokens 21   22.87 tok/s device   0.31 tok/s wall                  │
+│ Weights int8, head int8                                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────╯

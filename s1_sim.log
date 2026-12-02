@@ -1,0 +1,6 @@
+cfg: S=1 D=128 MCOLS=4
+D:\openTPU\opentpu\llm\qwen3.py:335: RuntimeWarning: invalid value encountered in divide
+  r = r / np.sqrt(np.mean(r * r, -1, keepdims=True))
+engine ready
+水的沸点在标准大气压下是 0。
+

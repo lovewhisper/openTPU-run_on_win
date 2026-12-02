@@ -1,0 +1,63 @@
+$kind: http-request
+name: 03 · POST /v1/chat/completions — stream=true(SSE)
+description: |-
+  流式。响应是 `text/event-stream`：首帧 `delta.role=assistant`，之后每 token 一帧，
+  末帧 `delta` 为空而带 `finish_reason` 和 `usage`，最后 `data: [DONE]`。
+
+  Postman 的三个注意点：
+  1. 新版（v11 起）会边收边显示帧；旧版是连接关闭后一次性显示全文。两种情况下
+     `pm.response.text()` 都是完整 SSE 文本，所以断言的写法不依赖版本。
+  2. prefill 慢的时候（512 token 的 prompt 在卡上要几秒）服务端每 5 秒发一行
+     `: keep-alive`（注释帧，不是数据帧）——看到它别以为卡住，也别把它算进 data 帧数。
+  3. 服务端带 `Connection: close`（流式没有 Content-Length，靠关连接表示结束），
+     所以 Postman 这边不用配什么，请求会在 [DONE] 之后正常收尾。慢请求把
+     Settings → General → Request timeout 设为 0（不超时）或 ≥ 300000。
+
+  响应头 `X-Session-Id` 是这次流用的会话 id，`stream` 没给会话时会自动生成一个，
+  拿它就能接着聊（04/05）。
+url: "{{baseUrl}}/v1/chat/completions"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: text/event-stream
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "messages": [
+        { "role": "user", "content": "Count: one two three" }
+      ],
+      "max_tokens": 10,
+      "temperature": 0,
+      "stream": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.text();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("Content-Type 是 text/event-stream", () =>
+          pm.expect(pm.response.headers.get("Content-Type") || "").to.include("text/event-stream"));
+      pm.test("以 data: [DONE] 收尾", () => pm.expect(body.trimEnd().endsWith("data: [DONE]")).to.be.true);
+
+      const frames = body.split("\n\n").filter(f => f.startsWith("data:") && !f.includes("[DONE]"));
+      pm.test("至少 3 个 data 帧（首帧 + delta + 末帧）", () =>
+          pm.expect(frames.length).to.be.at.least(3));
+      pm.test("首帧带 role=assistant", () => pm.expect(frames[0]).to.include('"role": "assistant"'));
+      pm.test("末帧带 finish_reason", () =>
+          pm.expect(frames[frames.length - 1]).to.include('"finish_reason"'));
+
+      const text = frames.map(f => {
+          try { return (JSON.parse(f.slice(5)).choices[0].delta || {}).content || ""; } catch (e) { return ""; }
+      }).join("");
+      pm.test("帧拼起来是那段回复", () => pm.expect(text.trim().length).to.be.above(0));
+      console.log("streamed:", JSON.stringify(text), "|", frames.length, "data frames");
+
+      const sid = pm.response.headers.get("X-Session-Id");
+      if (sid) {
+          pm.collectionVariables.set("streamSessionId", sid);
+          console.log("stream session =", sid, "（拿它继续聊用）");
+      }
+    language: text/javascript
+order: 2000

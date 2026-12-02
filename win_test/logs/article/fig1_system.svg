@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="660" viewBox="0 0 1040 660">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 z" fill="#5a6675"/>
+    </marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 z" fill="#1a5fb4"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="660" fill="#ffffff"/>
+
+  <text x="30" y="42" font-family="Microsoft YaHei" font-size="21" font-weight="700" fill="#1d2530">图 1　openTPU 的数据通路：主机 → PCIe → FPGA → 双通道 DDR3</text>
+  <text x="30" y="66" font-family="Microsoft YaHei" font-size="13" fill="#7b8794">软件看到一整块连续地址；硬件按地址 bit31 劈成两个并行通道，三个时钟域各管一段</text>
+
+  <!-- host -->
+  <rect x="30" y="240" width="140" height="126" rx="8" fill="#f7f5f0" stroke="#d8d3c8" stroke-width="1.5"/>
+  <text x="100" y="272" text-anchor="middle" font-family="Microsoft YaHei" font-size="15" font-weight="700" fill="#1d2530">主机 PC</text>
+  <text x="100" y="298" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#5a6675">编译 ol 内核</text>
+  <text x="100" y="318" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#5a6675">放权重 / 读 logits</text>
+  <text x="100" y="344" text-anchor="middle" font-family="Microsoft YaHei" font-size="11.5" fill="#9aa4b0">xdma 驱动 · otpuwin</text>
+
+  <line x1="170" y1="300" x2="252" y2="300" stroke="#5a6675" stroke-width="2" marker-end="url(#a)"/>
+  <text x="211" y="288" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" font-weight="700" fill="#c4562f">PCIe Gen2 x8</text>
+  <text x="211" y="320" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">0.93 / 1.42 GB/s</text>
+
+  <rect x="258" y="104" width="700" height="432" rx="12" fill="none" stroke="#1a5fb4" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="274" y="128" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#1a5fb4">Xilinx Kintex-7 xc7k480t　·　浪潮 YPCB-00338 加速卡</text>
+
+  <!-- XDMA -->
+  <rect x="278" y="222" width="128" height="152" rx="8" fill="#ffffff" stroke="#1a5fb4" stroke-width="2"/>
+  <text x="342" y="252" text-anchor="middle" font-family="Microsoft YaHei" font-size="15" font-weight="700" fill="#1a5fb4">XDMA</text>
+  <text x="342" y="274" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">Xilinx PCIe IP</text>
+  <text x="342" y="299" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">BAR0 → 控制寄存器</text>
+  <text x="342" y="319" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">H2C / C2H 引擎</text>
+  <text x="342" y="343" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">AXI4 128b @250 MHz</text>
+
+  <!-- split2 -->
+  <rect x="444" y="250" width="100" height="96" rx="8" fill="#f4f0fb" stroke="#ddd2f0"/>
+  <text x="494" y="278" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#6b4ba8">地址分流</text>
+  <text x="494" y="301" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">axi_split2</text>
+  <text x="494" y="321" text-anchor="middle" font-family="Microsoft YaHei" font-size="11" fill="#5a6675">看 bit31</text>
+  <text x="494" y="339" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#9aa4b0">0→ch0　1→ch1</text>
+
+  <!-- mem ch -->
+  <rect x="592" y="152" width="112" height="86" rx="8" fill="#eaf6f0" stroke="#cfe8dd" stroke-width="1.5"/>
+  <text x="648" y="178" text-anchor="middle" font-family="Microsoft YaHei" font-size="12.5" font-weight="700" fill="#2d7d5b">通道 0 桥</text>
+  <text x="648" y="199" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">16B→64B 打包</text>
+  <text x="648" y="217" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">128→512b · 异步 FIFO</text>
+
+  <rect x="592" y="346" width="112" height="86" rx="8" fill="#eaf6f0" stroke="#cfe8dd" stroke-width="1.5"/>
+  <text x="648" y="372" text-anchor="middle" font-family="Microsoft YaHei" font-size="12.5" font-weight="700" fill="#2d7d5b">通道 1 桥</text>
+  <text x="648" y="393" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">16B→64B 打包</text>
+  <text x="648" y="411" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">128→512b · 异步 FIFO</text>
+
+  <!-- litedram -->
+  <rect x="744" y="152" width="104" height="86" rx="8" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="2"/>
+  <text x="796" y="180" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">LiteDRAM</text>
+  <text x="796" y="201" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">自研 DDR3 控制器</text>
+  <text x="796" y="219" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">512b @133 MHz</text>
+
+  <rect x="744" y="346" width="104" height="86" rx="8" fill="#eaf6f0" stroke="#2d7d5b" stroke-width="2"/>
+  <text x="796" y="374" text-anchor="middle" font-family="Microsoft YaHei" font-size="13" font-weight="700" fill="#2d7d5b">LiteDRAM</text>
+  <text x="796" y="395" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">自研 DDR3 控制器</text>
+  <text x="796" y="413" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#5a6675">512b @133 MHz</text>
+
+  <!-- DDR3 -->
+  <rect x="890" y="138" width="58" height="114" rx="6" fill="#242a31"/>
+  <text x="919" y="174" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#ffffff" font-weight="700">DDR3</text>
+  <text x="919" y="196" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#a5e6a1">ch0</text>
+  <text x="919" y="216" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#a5e6a1">2 GiB</text>
+  <text x="919" y="238" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#8b98a5">72b ECC</text>
+
+  <rect x="890" y="332" width="58" height="114" rx="6" fill="#242a31"/>
+  <text x="919" y="368" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#ffffff" font-weight="700">DDR3</text>
+  <text x="919" y="390" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#a5e6a1">ch1</text>
+  <text x="919" y="410" text-anchor="middle" font-family="Microsoft YaHei" font-size="10.5" fill="#a5e6a1">2 GiB</text>
+  <text x="919" y="432" text-anchor="middle" font-family="Microsoft YaHei" font-size="9.5" fill="#8b98a5">72b ECC</text>
+
+  <!-- core -->
+  <rect x="278" y="448" width="502" height="70" rx="8" fill="#e8f0fb" stroke="#1a5fb4" stroke-width="2"/>
+  <text x="296" y="474" font-family="Microsoft YaHei" font-size="14" font-weight="700" fill="#1a5fb4">openTPU 核心 slice　@133.33 MHz</text>
+  <text x="296" y="499" font-family="Microsoft YaHei" font-size="11.5" fill="#3d4b5c">SEQ · DMA · MXU · 量化器 · VPU · TMEM 256 KiB · ACT RAM　→ native_dram 三端口 A/B/SW</text>
+
+  <!-- arrows: split2 -->
+  <line x1="406" y1="298" x2="442" y2="298" stroke="#1a5fb4" stroke-width="1.8" marker-end="url(#ab)"/>
+  <path d="M544 278 L566 278 L566 185 L590 185" fill="none" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M544 320 L566 320 L566 390 L590 390" fill="none" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+  <line x1="704" y1="195" x2="742" y2="195" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+  <line x1="704" y1="389" x2="742" y2="389" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+  <line x1="848" y1="195" x2="888" y2="195" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+  <line x1="848" y1="389" x2="888" y2="389" stroke="#5a6675" stroke-width="1.8" marker-end="url(#a)"/>
+
+  <!-- core -> mem_ch -->
+  <path d="M648 448 L648 434" fill="none" stroke="#1a5fb4" stroke-width="2.4" marker-end="url(#ab)"/>
+  <text x="654" y="440" font-family="Microsoft YaHei" font-size="10.5" fill="#1a5fb4">512b</text>
+  <path d="M700 448 L700 398" fill="none" stroke="#1a5fb4" stroke-width="2.4"/>
+  <rect x="693" y="380" width="14" height="20" fill="#ffffff"/>
+  <path d="M700 380 L700 236" fill="none" stroke="#1a5fb4" stroke-width="2.4" marker-end="url(#ab)"/>
+  <text x="708" y="330" font-family="Microsoft YaHei" font-size="10.5" fill="#1a5fb4">512b</text>
+
+  <!-- clock bands -->
+  <rect x="258" y="556" width="204" height="34" rx="6" fill="#f4f0fb" stroke="#ddd2f0"/>
+  <text x="360" y="578" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#6b4ba8">xdma_aclk　250 MHz</text>
+  <rect x="474" y="556" width="306" height="34" rx="6" fill="#eef4fc" stroke="#d5e2f4"/>
+  <text x="627" y="578" text-anchor="middle" font-family="Microsoft YaHei" font-size="12" fill="#1a5fb4">core_clk / ld_sys_clk　133.33 MHz</text>
+
+  <text x="258" y="618" font-family="Microsoft YaHei" font-size="11.5" fill="#7b8794">带宽逐级收窄：PCIe 实测 0.93 / 1.42 GB/s　→　DDR3 双通道峰值 17.07 GB/s　→　核心侧 15.46 GB/s</text>
+  <text x="258" y="640" font-family="Microsoft YaHei" font-size="11" fill="#9aa4b0">源码：rtl/boards/ypcb-00338/otpu_fpga_top_ld.sv · otpu_native_sys.sv · otpu_axi_split2.sv · otpu_mem_ch.sv · otpu_native_dram.sv</text>
+</svg>

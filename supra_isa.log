@@ -1,0 +1,5 @@
+loading Supra2-Nano-tpu onto openTPU (isa) ...
+weights: int8, head int8
+The artificial intelligence is a great way to create a new and
+[TTFT 2.71s; prefill 22 tokens, 8.13 tok/s; decode 16 tokens, 5.34 tok/s; context 37/2048, stopped at max_new]
+(stopped at max_new=16 tokens · /continue or raise --max-new)

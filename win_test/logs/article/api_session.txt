@@ -1,0 +1,55 @@
+prompt	PS D:\openTPU> curl http://127.0.0.1:8080/v1/models
+out	{
+out	  "object": "list",
+out	  "data": [
+out	    {
+out	      "id": "Qwen3-0.6B",
+out	      "object": "model",
+out	      "created": 1794032005,
+out	      "owned_by": "opentpu",
+out	      "root": "Qwen3-0.6B",
+out	      "parent": null,
+out	      "permission": []
+out	    }
+out	  ]
+out	}
+out	
+note	# 客户端就是标准的 OpenAI SDK：base_url 指向这块卡
+out	client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="unused")
+out	
+cmd	>>> 问: 水的沸点在标准大气压下是多少摄氏度？
+out	<<< 答: 在标准大气压下，水的沸点是100摄氏度。
+dim	    prompt=49 completion=18 finish=stop wall=1.33s
+cmd	>>> 问(会话 article-1794032121): 中国的首都是哪座城市？
+out	<<< 答: 中国的首都是北京市。
+dim	    prompt=18 completion=5 finish=stop wall=0.40s
+note	    ^ 同一会话第二轮：prompt 只算新问题，上一轮的 KV 缓存还钉在卡上
+out	
+prompt	PS D:\openTPU> curl http://127.0.0.1:8080/api/v1/tpu/status
+out	{
+out	  "model": "Qwen3-0.6B",
+out	  "device": "board 0",
+out	  "weights": "int8, head int8",
+out	  "core_mhz": 133.333,
+out	  "kv_capacity": 4096,
+out	  "kv_used": 24,
+out	  "temperature_c": 54.14,
+out	  "dram_bytes": 4294967296,
+out	  "queue": {
+out	    "queued": 0,
+out	    "pinned": 1
+out	  },
+out	  "stats": {
+out	    "requests": 2,
+out	    "completed": 2,
+out	    "failed": 0,
+out	    "cancelled": 0,
+out	    "queue_peak": 1,
+out	    "tokens_in": 67,
+out	    "tokens_out": 23,
+out	    "turns": 2,
+out	    "queue_wait_s": 0.0001513957977294922,
+out	    "run_s": 1.6961610317230225,
+out	    "waiters": 0
+out	  }
+out	}

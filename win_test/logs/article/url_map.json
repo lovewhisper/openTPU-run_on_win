@@ -1,0 +1,22 @@
+{
+ "mapping": {
+  "shot1_devices.png": "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicDTeo8CXSSP8rM3MhEnIkdlkNhFOskMREJQNSQHfhXnH0T3z0P91CgwvmrBRysGq9saV0lenmNMnFSVGQs6qQvZHuvrqsgfHTM/0?wx_fmt=png&from=appmsg",
+  "shot2_smi.png": "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicBs2UZu0iaqibtgp2Q8jyRC6VuARjzbwhlhxAPwXpAiaLRKBu7tL2D8wf0Vm12z2fKp019NP0P0xMfNZwkTF1Yib2j5T8SsDkL0IBM/0?wx_fmt=png&from=appmsg",
+  "shot3_memcal.png": "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicAlAf2PJSicf2nft4ibNicj2cKOX6RkknrK9hDibWfWtDZnXKuvhjicItianSCWgzYdX9yicxP5TTZMukBWMO1aPF32kx4Ur08zNbY17Q/0?wx_fmt=png&from=appmsg",
+  "shot4_selftest.png": "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicBFF0H6U76bloMbF8xetIFJsKuRmGLlC35oLib454vej94Gq5kA4IGwxa9BJ9tnt0HAtl0pc560bdWjDg7WESWNe06nZfMv26K0/0?wx_fmt=png&from=appmsg",
+  "shot5_server.png": "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicDW6rDHY87b5jVzoXxn9TewgkLfq1qpNUDbibVxsMuBeJ29P8M2ehVaakQbH9g9ia4H8GItxSPQwmgQNeWXI71gadfTEnTtsYGTc/0?wx_fmt=png&from=appmsg",
+  "shot6_api.png": "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicCXG2ErIzOTCibibD4ZMU31CXF68L3K748UpricaT2eibRZ3mNahApskvicglgr383qCEcBhF5CSnjK1g8eh1llGKiao2kkn8uMLWVzg/0?wx_fmt=png&from=appmsg",
+  "shot7_status.png": "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicCYnwuibCNB1s3kClw8XeYc6vp5vpL2X0vxdpWaIyccdgpicxWQV7icueYsTjnuAjgiaUc3dRn7vibanaaHymBDQGzZ0XoMD3CqaRKA/0?wx_fmt=png&from=appmsg"
+ },
+ "all": [
+  "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicCYnwuibCNB1s3kClw8XeYc6vp5vpL2X0vxdpWaIyccdgpicxWQV7icueYsTjnuAjgiaUc3dRn7vibanaaHymBDQGzZ0XoMD3CqaRKA/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicCXG2ErIzOTCibibD4ZMU31CXF68L3K748UpricaT2eibRZ3mNahApskvicglgr383qCEcBhF5CSnjK1g8eh1llGKiao2kkn8uMLWVzg/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicDW6rDHY87b5jVzoXxn9TewgkLfq1qpNUDbibVxsMuBeJ29P8M2ehVaakQbH9g9ia4H8GItxSPQwmgQNeWXI71gadfTEnTtsYGTc/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicBFF0H6U76bloMbF8xetIFJsKuRmGLlC35oLib454vej94Gq5kA4IGwxa9BJ9tnt0HAtl0pc560bdWjDg7WESWNe06nZfMv26K0/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicAlAf2PJSicf2nft4ibNicj2cKOX6RkknrK9hDibWfWtDZnXKuvhjicItianSCWgzYdX9yicxP5TTZMukBWMO1aPF32kx4Ur08zNbY17Q/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicBs2UZu0iaqibtgp2Q8jyRC6VuARjzbwhlhxAPwXpAiaLRKBu7tL2D8wf0Vm12z2fKp019NP0P0xMfNZwkTF1Yib2j5T8SsDkL0IBM/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicDTeo8CXSSP8rM3MhEnIkdlkNhFOskMREJQNSQHfhXnH0T3z0P91CgwvmrBRysGq9saV0lenmNMnFSVGQs6qQvZHuvrqsgfHTM/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/sz_mmbiz_png/DcsKYiaMibvicBaIfNicdhjyB0qZh3MLPl4O5X5sicmkqs3hF9gNpXNFFMaud6vngpqEtBDHp8IWyVLCL1UmlSM9ACdvichH1P9sY25N3ROC62SbI/0?wx_fmt=png&from=appmsg",
+  "https://mmbiz.qpic.cn/mmbiz_png/DcsKYiaMibvicAFsWMyLJ6HQbeLT8OFH96HicNdRqoSic7kDo9l6XAEpRFia0X4zpqZJdY2tXDAoYibREmS5IABeldIsZWHzM5fVdQK1ibdG0oxOlzA/0?wx_fmt=png&from=appmsg"
+ ]
+}

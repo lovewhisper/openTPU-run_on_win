@@ -1,0 +1,4 @@
+﻿xdma0  \\?\pci#ven_10ee&dev_7028&subsys_4f5410ee&rev_01#6&1e228b60&0&00080039#{74c7e4a9-6d5d-4a70-bc0d-20691dff9e9d}
+        \user  \h2c_0  \c2h_0  \event_0
+
+1 XDMA device(s). Use --dev 0

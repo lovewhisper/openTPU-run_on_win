@@ -1,0 +1,73 @@
+{
+ "editorW": 586,
+ "sections": [],
+ "topLevel": {
+  "SECTION": 1
+ },
+ "imgs": [
+  {
+   "w": 578,
+   "natural": 2080,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 2080,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1858,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1624,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1948,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 2158,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1816,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1880,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  },
+  {
+   "w": 578,
+   "natural": 1880,
+   "parent": "SPAN",
+   "textAlign": "justify",
+   "margin": "0px 0px 24px"
+  }
+ ],
+ "heads": []
+}

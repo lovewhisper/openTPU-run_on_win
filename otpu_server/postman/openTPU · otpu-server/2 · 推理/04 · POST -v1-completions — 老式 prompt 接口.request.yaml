@@ -1,0 +1,32 @@
+$kind: http-request
+name: 04 · POST /v1/completions — 老式 prompt 接口
+description: |-
+  `/v1/completions` 不是另一条推理路径：`api.py: _completion()` 把 `prompt` 包成一条 user
+  消息，走同一个 `chat()`，所以 session、队列、journal 全都一样，只是回包的形状是
+  `text_completion`（`choices[0].text` 而不是 `message.content`）。
+
+  期望：`object = text_completion`，`choices[0].text` 非空，`usage.total_tokens > 0`。
+url: "{{baseUrl}}/v1/completions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "model": "{{model}}",
+      "prompt": "The capital of France is",
+      "max_tokens": 8,
+      "temperature": 0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("object = text_completion", () => pm.expect(j.object).to.eql("text_completion"));
+      pm.test("text 非空", () => pm.expect(j.choices[0].text.trim().length).to.be.above(0));
+      pm.test("usage.total_tokens > 0", () => pm.expect(j.usage.total_tokens).to.be.above(0));
+      console.log("completion =", JSON.stringify(j.choices[0].text));
+    language: text/javascript
+order: 3000

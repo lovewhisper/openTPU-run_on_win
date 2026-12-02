@@ -1,0 +1,24 @@
+$kind: http-request
+name: 14 · DELETE /api/v1/tpu/sessions/<id> — 放掉一个会话的 cache
+description: |-
+  主动忘掉一个会话：卡上那段的 KV 立刻可以给别人用。客户端那边什么都不用改，
+  下次再带同一个 id 来，服务端会把它当成新会话，把历史重新 prefill 一遍
+  （回答仍然连贯，只是贵一点）。
+
+  期望：`200 {"dropped": true, "id": "<id>"}`；id 不存在（已经被 TTL 回收、或 14 跑了两遍）
+  是 `404 {"dropped": false}` —— 所以断言允许两种，但 `dropped` 字段一定在。
+url: "{{baseUrl}}/api/v1/tpu/sessions/{{sessionId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200 或 404（已被 TTL 回收）", () =>
+          pm.expect([200, 404]).to.include(pm.response.code));
+      pm.test("回包带 dropped 和 id", () => {
+          pm.expect(j).to.have.property("dropped");
+          pm.expect(j.id).to.eql(pm.collectionVariables.get("sessionId"));
+      });
+      console.log("dropped =", j.dropped, "| id =", j.id);
+    language: text/javascript
+order: 1000

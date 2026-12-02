@@ -1,0 +1,25 @@
+$kind: http-request
+name: 01 · GET /v1/models — 服务的是哪个模型
+description: |-
+  OpenAI 的模型列表。**顺带把模型 id 存进集合变量 `model`**，后面 02/04/05 都用
+  `{{model}}`，这样换模型（lfm2 / qwen3 / …）不用改每一条请求。
+
+  期望：`{"object":"list","data":[{"id":"LFM2.5-230M", …}]}`。
+  `id` 就是 journal 和 `/api/v1/tpu/status` 里的 model 名。
+url: "{{baseUrl}}/v1/models"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200 且列出模型", () => {
+          pm.response.to.have.status(200);
+          pm.expect(j.object).to.eql("list");
+          pm.expect(j.data).to.be.an("array").that.is.not.empty;
+      });
+      if (j.data && j.data[0] && j.data[0].id) {
+          pm.collectionVariables.set("model", j.data[0].id);
+          console.log("served model =", j.data[0].id);
+      }
+    language: text/javascript
+order: 2000

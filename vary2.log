@@ -1,0 +1,5 @@
+short=11 tokens, long=20 tokens
+cap=1024 短prompt   -> '水的沸点是 100 '
+cap=1024 长prompt   -> '水的沸点在标准大气'
+cap=2048 短prompt   -> '水的沸点是 100 '
+cap=2048 长prompt   -> '水的沸点在标准大气'

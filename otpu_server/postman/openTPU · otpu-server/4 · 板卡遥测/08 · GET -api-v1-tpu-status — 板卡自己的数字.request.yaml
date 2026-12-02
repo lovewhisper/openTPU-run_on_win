@@ -1,0 +1,35 @@
+$kind: http-request
+name: 08 · GET /api/v1/tpu/status — 板卡自己的数字
+description: |-
+  一个请求把整台机器说完：`model`（模型/权重/bitstream build id/时钟/KV 容量）、
+  `board`（温度、功率、DRAM 带宽与读/写分项、各单元利用率、DRAM 用量）、`queue`（同 07）、
+  `journal`（文件名、已写条数、是否轮转过）、`auth`（`none` / `bearer`）。
+
+  **注意 `board` 里的字段可能是 null**：register map 1 的 bitstream 没有自由计数器，
+  温度/功率就是 n/a；`--backend isa` 的模拟器上这些也是 null。断言不要写成必然非空。
+
+  和 `otpu-smi` 的分工：smi 看卡，这里看"服务视角的卡"，只多不少（含 KV 与队列）。
+url: "{{baseUrl}}/api/v1/tpu/status"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("ok=true 且带 uptime", () => {
+          pm.expect(j.ok).to.be.true;
+          pm.expect(j.uptime_s).to.be.a("number");
+      });
+      pm.test("报了模型", () => pm.expect(j.model.model).to.be.a("string").and.not.empty);
+      pm.test("报了队列与会话", () => {
+          pm.expect(j.queue).to.have.property("sessions");
+          pm.expect(j.queue.sessions).to.be.an("array");
+      });
+      pm.test("报了 journal", () => pm.expect(j).to.have.property("journal"));
+      pm.test("auth 字段说得清要不要 token", () => pm.expect(["none", "bearer"]).to.include(j.auth));
+      console.log("model", j.model.model, "| build", j.model.build_id, "| clock", j.model.clock_mhz, "MHz");
+      console.log("board  T", j.board.temperature_c, "C  P", j.board.power_w, "W  DRAM",
+                  j.board.dram_bandwidth_gbs, "GB/s  util", JSON.stringify(j.board.utilization_pct));
+      console.log("kv", j.board.kv_used, "/", j.board.kv_capacity, "journal", JSON.stringify(j.journal));
+    language: text/javascript
+order: 1000

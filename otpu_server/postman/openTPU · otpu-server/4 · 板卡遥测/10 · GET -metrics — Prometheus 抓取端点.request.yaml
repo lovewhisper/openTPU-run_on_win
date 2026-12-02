@@ -1,0 +1,35 @@
+$kind: http-request
+name: 10 · GET /metrics — Prometheus 抓取端点
+description: |-
+  Prometheus 文本格式（`text/plain; version=0.0.4`），**不需要 token**（和 /health 一样在
+  `_guard()` 之前）。Grafana / 阿里云 Prometheus 直接把这个 URL 填进抓取配置即可。
+
+  指标：`otpu_requests_total`、`otpu_requests_completed_total`、`otpu_requests_failed_total`、
+  `otpu_requests_cancelled_total`、`otpu_queue_depth`、`otpu_queue_wait_seconds_total`、
+  `otpu_run_seconds_total`、`otpu_tokens_total{direction="in|out"}`、`otpu_sessions_pinned`、
+  `otpu_uptime_seconds`，以及板卡在位时的 `otpu_board_temperature_celsius`、
+  `otpu_board_dram_bandwidth_gbs`、`otpu_board_ipc`、`otpu_board_kv_used_tokens`、
+  `otpu_board_unit_utilization_pct{unit="MXU_BUSY"…}`。
+
+  **做压测时看这两个**：`rate(otpu_tokens_total{direction="out"}[1m])` 是端到端 tok/s，
+  `otpu_queue_depth` 持续 >0 说明卡已经跑满（正常），`cancelled` 涨说明客户端在超时断开。
+url: "{{baseUrl}}/metrics"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const t = pm.response.text();
+      pm.test("200 且是 Prometheus 文本", () => {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.headers.get("Content-Type") || "").to.include("text/plain");
+      });
+      ["otpu_requests_total", "otpu_queue_depth", "otpu_tokens_total",
+       "otpu_sessions_pinned", "otpu_uptime_seconds"].forEach(m => {
+          pm.test("包含 " + m, () => pm.expect(t).to.include(m));
+      });
+      const pick = (name) => (t.split("\n").find(l => l.startsWith(name + " ") || l.startsWith(name + "{")) || "n/a");
+      console.log("requests:", pick("otpu_requests_total"),
+                  "| queue:", pick("otpu_queue_depth"),
+                  "| pinned:", pick("otpu_sessions_pinned"));
+    language: text/javascript
+order: 3000

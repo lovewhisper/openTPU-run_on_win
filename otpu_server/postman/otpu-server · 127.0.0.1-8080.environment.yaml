@@ -1,0 +1,10 @@
+name: 'otpu-server · 127.0.0.1:8080'
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:8080'
+  - key: apiKey
+    value: ''
+  - key: model
+    value: ''
+  - key: sessionId
+    value: postman-session-1
